@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>AXON — The Agent Operations Cloud</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Hanken+Grotesk:wght@400;500;600&family=Space+Mono:wght@400;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet"/>
+<style>
+/* ── 브랜드 토큰 (CSS color-mix가 이 한 색에서 전부 파생) ── */
+:root{
+  --bg:#0a0c0b; --bg2:#0f1311; --text:#eaeee2; --muted:#8b9183;
+  --brand:#c4f135;          /* 일렉트릭 라임 — 모든 강조색의 원천 */
+  --brand2:#34d8c4;         /* 보조 틸 */
+  --line:color-mix(in srgb, var(--text) 12%, transparent);
+  --surface:color-mix(in srgb, var(--text) 4%, transparent);
+  --surface2:color-mix(in srgb, var(--text) 7%, transparent);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-font-smoothing:antialiased}
+body{background:var(--bg);color:var(--text);overflow-x:hidden;
+  font-family:'Hanken Grotesk','Noto Sans KR',sans-serif;line-height:1.6}
+/* 그레인 텍스처 오버레이 */
+body::after{content:'';position:fixed;inset:0;z-index:999;pointer-events:none;opacity:.04;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+h1,h2,h3,.display{font-family:'Bricolage Grotesque','Noto Sans KR',sans-serif;
+  font-weight:800;line-height:1.02;letter-spacing:-.02em}
+.mono{font-family:'Space Mono',monospace}
+.eyebrow{font-family:'Space Mono',monospace;font-size:11px;letter-spacing:.3em;
+  text-transform:uppercase;color:color-mix(in srgb,var(--brand),var(--text) 30%)}
+
+/* ── 고정 네비 + backdrop-filter blur (엔터프라이즈 느낌) ── */
+nav{position:fixed;top:0;left:0;right:0;z-index:100;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:16px clamp(20px,5vw,64px);
+  background:color-mix(in srgb, var(--bg) 62%, transparent);
+  -webkit-backdrop-filter:blur(16px) saturate(1.5);
+  backdrop-filter:blur(16px) saturate(1.5);
+  border-bottom:1px solid var(--line)}
+.logo{display:flex;align-items:center;gap:10px;font-family:'Bricolage Grotesque';
+  font-weight:800;font-size:20px;letter-spacing:-.02em}
+.logo-mark{width:26px;height:26px;border-radius:7px;
+  background:var(--brand);position:relative;overflow:hidden}
+.logo-mark::before{content:'';position:absolute;inset:5px;border-radius:3px;
+  background:var(--bg);clip-path:polygon(0 0,100% 0,100% 60%,50% 100%,0 60%)}
+.nav-links{display:flex;gap:30px;align-items:center}
+.nav-links a{color:var(--muted);text-decoration:none;font-size:14px;font-weight:500;
+  transition:color .25s}
+.nav-links a:hover{color:var(--text)}
+.btn{font-family:'Hanken Grotesk';font-weight:600;font-size:14px;
+  padding:11px 20px;border-radius:9px;border:none;cursor:pointer;
+  text-decoration:none;display:inline-flex;align-items:center;gap:8px;transition:all .25s}
+.btn-primary{background:var(--brand);color:#0a0c0b}
+.btn-primary:hover{background:color-mix(in srgb,var(--brand),#fff 16%);
+  transform:translateY(-1px);box-shadow:0 10px 30px color-mix(in srgb,var(--brand) 30%,transparent)}
+.btn-ghost{background:var(--surface);color:var(--text);border:1px solid var(--line)}
+.btn-ghost:hover{background:var(--surface2);border-color:color-mix(in srgb,var(--brand) 40%,transparent)}
+@media(max-width:760px){.nav-links{display:none}}
+
+/* ── HERO (풀블리드 패럴랙스 배경 + color-mix 브랜드 오버레이) ── */
+.hero{position:relative;min-height:100vh;display:flex;flex-direction:column;
+  justify-content:center;padding:120px clamp(20px,5vw,64px) 0;overflow:hidden}
+.hero-bg{position:absolute;inset:-12% 0 0 0;height:124%;z-index:0;will-change:transform;
+  /* 실제 사진을 쓰려면 background-image:url(...) 추가. color-mix 오버레이가 브랜드 일관성 유지 */
+  background:
+    radial-gradient(55% 50% at 72% 18%, color-mix(in srgb,var(--brand) 20%,transparent), transparent 68%),
+    radial-gradient(48% 42% at 18% 82%, color-mix(in srgb,var(--brand2) 16%,transparent), transparent 70%),
+    radial-gradient(90% 90% at 50% 40%, #161b18, #070908);
+  animation:drift 22s ease-in-out infinite alternate}
+@keyframes drift{from{transform:translateY(0) scale(1.04)}to{transform:translateY(-2%) scale(1.08)}}
+/* CSS color-mix 브랜드 오버레이 — 배경이 무엇이든 브랜드 톤 유지 */
+.hero-tint{position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:color-mix(in srgb, var(--brand) 6%, transparent);
+  mix-blend-mode:overlay}
+.hero-grid{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:.5;
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),
+    linear-gradient(90deg,var(--line) 1px,transparent 1px);
+  background-size:64px 64px;
+  -webkit-mask-image:radial-gradient(70% 60% at 50% 40%,#000,transparent);
+  mask-image:radial-gradient(70% 60% at 50% 40%,#000,transparent)}
+.hero-inner{position:relative;z-index:2;max-width:900px}
+.hero-badge{display:inline-flex;align-items:center;gap:10px;
+  padding:7px 14px;border-radius:100px;border:1px solid var(--line);
+  background:color-mix(in srgb,var(--bg) 50%,transparent);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  font-size:12px;color:var(--muted);margin-bottom:28px;font-family:'Space Mono'}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--brand);
+  box-shadow:0 0 0 0 color-mix(in srgb,var(--brand) 70%,transparent);
+  animation:ping 2s ease-out infinite}
+@keyframes ping{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--brand) 60%,transparent)}
+  100%{box-shadow:0 0 0 10px transparent}}
+.hero h1{font-size:clamp(40px,7.5vw,92px);margin-bottom:24px}
+.hero h1 .word{display:inline-block;opacity:0;transform:translateY(40px);
+  animation:wordUp .9s cubic-bezier(.2,.7,.2,1) forwards}
+@keyframes wordUp{to{opacity:1;transform:translateY(0)}}
+.hero h1 .accent{color:var(--brand)}
+.hero p.sub{font-size:clamp(16px,1.7vw,20px);color:var(--muted);max-width:560px;
+  margin-bottom:36px;opacity:0;animation:wordUp 1s .5s forwards}
+.hero-cta{display:flex;gap:14px;flex-wrap:wrap;opacity:0;animation:wordUp 1s .7s forwards}
+.btn-lg{padding:15px 26px;font-size:15px;border-radius:11px}
+
+/* HERO 하단 라이브 티커 스트립 */
+.ticker-strip{position:relative;z-index:2;margin-top:56px;
+  border:1px solid var(--line);border-radius:14px;overflow:hidden;
+  background:color-mix(in srgb,var(--bg) 55%,transparent);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);max-width:900px}
+.ticker-head{display:flex;align-items:center;justify-content:space-between;
+  padding:12px 18px;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
+.ticker-head .mono{color:var(--text)}
+.ticker-feed{height:120px;overflow:hidden;position:relative;padding:6px 0}
+.tick-row{display:flex;align-items:center;gap:14px;padding:7px 18px;font-size:13px;
+  font-family:'Space Mono';animation:tickIn .5s ease both}
+@keyframes tickIn{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:none}}
+.tick-row .t-time{color:var(--muted);font-size:11px;min-width:62px}
+.tick-row .t-dot{width:6px;height:6px;border-radius:50%;background:var(--brand);flex-shrink:0}
+.tick-row .t-msg{color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tick-row.warn .t-dot{background:#ffb340}
+.tick-row.info .t-dot{background:var(--brand2)}
+
+/* ── 신뢰 로고 바 ── */
+.trust{padding:60px clamp(20px,5vw,64px);text-align:center;border-top:1px solid var(--line)}
+.trust p{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin-bottom:28px}
+.logos{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(24px,5vw,60px);align-items:center}
+.logos span{font-family:'Bricolage Grotesque';font-weight:800;font-size:clamp(16px,2vw,24px);
+  color:var(--muted);opacity:.55;letter-spacing:-.02em;transition:opacity .3s}
+.logos span:hover{opacity:.9}
+
+/* ── 메트릭 밴드 (CountUp + IntersectionObserver) ── */
+.metrics{padding:clamp(60px,9vw,110px) clamp(20px,5vw,64px);
+  display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(20px,3vw,40px);
+  border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+  background:var(--bg2)}
+.metric{text-align:center}
+.metric .num{font-family:'Bricolage Grotesque';font-weight:800;
+  font-size:clamp(36px,5.5vw,68px);line-height:1;
+  color:color-mix(in srgb,var(--brand),var(--text) 8%);letter-spacing:-.03em}
+.metric .lbl{font-size:13px;color:var(--muted);margin-top:12px}
+@media(max-width:760px){.metrics{grid-template-columns:repeat(2,1fr);gap:36px}}
+
+/* ── 비대칭 CSS Grid 명명 영역 (3열 SaaS 레이아웃 깨기) ── */
+.features{padding:clamp(70px,10vw,130px) clamp(20px,5vw,64px)}
+.sec-head{max-width:680px;margin-bottom:56px}
+.sec-head h2{font-size:clamp(30px,4.5vw,52px);margin:16px 0}
+.sec-head p{color:var(--muted);font-size:clamp(15px,1.5vw,18px)}
+.bento{display:grid;gap:16px;
+  grid-template-columns:1.5fr 1fr 1fr;
+  grid-template-areas:
+    "hero hero side"
+    "hero hero side"
+    "low  mid  side"
+    "wide wide wide";}
+.cell{border:1px solid var(--line);border-radius:18px;padding:28px;
+  background:var(--surface);position:relative;overflow:hidden;
+  transition:border-color .3s,transform .3s;
+  opacity:0;transform:translateY(26px)}
+.cell.in{opacity:1;transform:none}
+.cell:hover{border-color:color-mix(in srgb,var(--brand) 45%,transparent);transform:translateY(-3px)}
+.cell h3{font-size:clamp(19px,2vw,26px);margin-bottom:10px}
+.cell p{color:var(--muted);font-size:14px;max-width:42ch}
+.cell .tag{display:inline-block;font-family:'Space Mono';font-size:11px;
+  padding:4px 10px;border-radius:6px;margin-bottom:16px;
+  color:color-mix(in srgb,var(--brand),var(--text) 20%);
+  border:1px solid color-mix(in srgb,var(--brand) 35%,transparent);
+  background:color-mix(in srgb,var(--brand) 8%,transparent)}
+.cell-hero{grid-area:hero;display:flex;flex-direction:column;justify-content:flex-end;
+  min-height:340px;
+  background:
+    radial-gradient(70% 60% at 80% 10%,color-mix(in srgb,var(--brand) 14%,transparent),transparent 70%),
+    var(--surface)}
+.cell-hero h3{font-size:clamp(26px,3vw,40px)}
+.cell-side{grid-area:side;display:flex;flex-direction:column;justify-content:flex-end}
+.cell-low{grid-area:low} .cell-mid{grid-area:mid}
+.cell-wide{grid-area:wide;display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap}
+/* 미니 데모 비주얼 (히어로 셀) */
+.demo-orch{position:absolute;top:24px;left:28px;right:28px;display:flex;gap:8px;flex-wrap:wrap}
+.node{width:38px;height:38px;border-radius:9px;border:1px solid var(--line);
+  background:color-mix(in srgb,var(--bg) 60%,transparent);display:flex;align-items:center;justify-content:center;
+  font-family:'Space Mono';font-size:9px;color:var(--muted);
+  animation:nodePulse 3s ease-in-out infinite}
+.node:nth-child(3n){border-color:color-mix(in srgb,var(--brand) 50%,transparent);
+  color:color-mix(in srgb,var(--brand),var(--text) 20%)}
+@keyframes nodePulse{0%,100%{opacity:.5}50%{opacity:1}}
+@media(max-width:860px){
+  .bento{grid-template-columns:1fr 1fr;
+    grid-template-areas:"hero hero" "side side" "low mid" "wide wide"}
+}
+
+/* ── 라이브 에이전트 운영 대시보드 (setInterval 2초 가짜 실시간) ── */
+.live-ops{padding:clamp(70px,10vw,130px) clamp(20px,5vw,64px);
+  display:grid;grid-template-columns:1fr 1.2fr;gap:clamp(30px,5vw,64px);align-items:center;
+  background:var(--bg2);border-top:1px solid var(--line)}
+.live-ops .lo-copy h2{font-size:clamp(28px,4vw,48px);margin:16px 0}
+.live-ops .lo-copy p{color:var(--muted);font-size:clamp(15px,1.5vw,18px);max-width:46ch;margin-bottom:24px}
+.lo-stats{display:flex;gap:30px;flex-wrap:wrap}
+.lo-stat .v{font-family:'Bricolage Grotesque';font-weight:800;font-size:clamp(24px,3vw,38px);
+  color:color-mix(in srgb,var(--brand),var(--text) 10%);letter-spacing:-.02em}
+.lo-stat .k{font-size:12px;color:var(--muted)}
+.dashboard{border:1px solid var(--line);border-radius:18px;overflow:hidden;
+  background:color-mix(in srgb,var(--bg) 70%,transparent)}
+.dash-top{display:flex;align-items:center;justify-content:space-between;
+  padding:14px 18px;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
+.dash-top .mono{color:var(--text)}
+.dash-feed{height:300px;overflow:hidden;padding:8px 0}
+.agent-row{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;
+  padding:9px 18px;font-family:'Space Mono';font-size:12px;animation:tickIn .5s ease both}
+.agent-row .a-id{color:color-mix(in srgb,var(--brand),var(--text) 25%)}
+.agent-row .a-msg{color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.agent-row .a-st{font-size:10px;padding:3px 8px;border-radius:5px;color:var(--muted);
+  border:1px solid var(--line)}
+.agent-row .a-st.ok{color:color-mix(in srgb,var(--brand),var(--text) 20%);
+  border-color:color-mix(in srgb,var(--brand) 40%,transparent)}
+@media(max-width:860px){.live-ops{grid-template-columns:1fr}}
+
+/* ── 데모 예약 CTA ── */
+.demo{padding:clamp(80px,11vw,150px) clamp(20px,5vw,64px);text-align:center;
+  position:relative;overflow:hidden}
+.demo-bg{position:absolute;inset:0;z-index:0;
+  background:radial-gradient(60% 100% at 50% 0%,color-mix(in srgb,var(--brand) 12%,transparent),transparent 70%)}
+.demo-inner{position:relative;z-index:1;max-width:560px;margin:0 auto}
+.demo h2{font-size:clamp(32px,5vw,60px);margin:18px 0}
+.demo p{color:var(--muted);font-size:clamp(15px,1.6vw,19px);margin-bottom:38px}
+.demo-form{display:flex;flex-direction:column;gap:12px;text-align:left}
+.demo-form .row{display:flex;gap:12px}
+.demo-form input{flex:1;width:100%;padding:14px 16px;border-radius:11px;
+  border:1px solid var(--line);background:var(--surface);color:var(--text);
+  font-family:'Hanken Grotesk';font-size:15px;transition:border-color .25s}
+.demo-form input:focus{outline:none;border-color:color-mix(in srgb,var(--brand) 60%,transparent)}
+.demo-form input::placeholder{color:var(--muted)}
+.demo-form .btn{justify-content:center;padding:15px;font-size:15px;margin-top:6px}
+.demo-success{display:none;padding:40px;border:1px solid color-mix(in srgb,var(--brand) 40%,transparent);
+  border-radius:16px;background:color-mix(in srgb,var(--brand) 6%,transparent)}
+.demo-success h3{font-size:24px;margin-bottom:10px}
+.demo-success p{margin:0}
+@media(max-width:560px){.demo-form .row{flex-direction:column}}
+
+/* ── 푸터 ── */
+footer{padding:50px clamp(20px,5vw,64px);border-top:1px solid var(--line);
+  display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:20px;
+  color:var(--muted);font-size:13px}
+footer .f-note{font-family:'Space Mono';font-size:11px;opacity:.7}
+
+/* 스크롤 리빌 */
+.reveal{opacity:0;transform:translateY(30px);transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1)}
+.reveal.in{opacity:1;transform:none}
+</style>
+</head>
+<body>
+
+<!-- 고정 네비 (backdrop-filter blur) -->
+<nav>
+  <div class="logo"><span class="logo-mark"></span>AXON</div>
+  <div class="nav-links">
+    <a href="#features">제품</a>
+    <a href="#ops">라이브 운영</a>
+    <a href="#metrics">성과</a>
+    <a href="#demo">고객사례</a>
+  </div>
+  <a href="#demo" class="btn btn-primary">데모 예약하기</a>
+</nav>
+
+<!-- HERO -->
+<header class="hero">
+  <div class="hero-bg" id="heroBg"></div>
+  <div class="hero-tint"></div>
+  <div class="hero-grid"></div>
+  <div class="hero-inner">
+    <div class="hero-badge"><span class="live-dot"></span><span class="mono" id="badge-count">1,247</span> agents online · live now</div>
+    <h1 id="heroTitle">Enterprise <span class="accent">agent operations</span>, finally under control.</h1>
+    <p class="sub">수천 개의 AI 에이전트를 한 곳에서 오케스트레이션하고, 관측하고, 통제하세요. SOC 2 · ISO 27001 인증, 99.99% SLA.</p>
+    <div class="hero-cta">
+      <a href="#demo" class="btn btn-primary btn-lg">데모 예약하기 →</a>
+      <a href="#ops" class="btn btn-ghost btn-lg">라이브 대시보드 보기</a>
+    </div>
+  </div>
+
+  <!-- HERO 라이브 티커 스트립 -->
+  <div class="ticker-strip">
+    <div class="ticker-head">
+      <span><span class="live-dot" style="display:inline-block;vertical-align:middle;margin-right:8px"></span>실시간 에이전트 활동</span>
+      <span class="mono" id="ticker-rate">18,432 actions/min</span>
+    </div>
+    <div class="ticker-feed" id="tickerFeed"></div>
+  </div>
+</header>
+
+<!-- 신뢰 로고 -->
+<section class="trust">
+  <p>전 세계 1,200+ 엔터프라이즈 팀이 신뢰합니다</p>
+  <div class="logos">
+    <span>NORTHWIND</span><span>Vertex</span><span>HALCYON</span>
+    <span>Meridian</span><span>QUANTA</span><span>Aerolux</span><span>STRATOS</span>
+  </div>
+</section>
+
+<!-- 메트릭 밴드 (CountUp) -->
+<section class="metrics" id="metrics">
+  <div class="metric"><div class="num" data-count="99.99" data-dec="2" data-suffix="%">0%</div><div class="lbl">가동 SLA</div></div>
+  <div class="metric"><div class="num" data-count="2.4" data-dec="1" data-suffix="B+">0</div><div class="lbl">월간 에이전트 액션</div></div>
+  <div class="metric"><div class="num" data-count="340" data-dec="0" data-suffix="ms">0</div><div class="lbl">중위 응답 지연</div></div>
+  <div class="metric"><div class="num" data-count="1200" data-dec="0" data-suffix="+" data-sep="1">0</div><div class="lbl">엔터프라이즈 고객</div></div>
+</section>
+
+<!-- 비대칭 비토 그리드 (명명 영역) -->
+<section class="features" id="features">
+  <div class="sec-head reveal">
+    <div class="eyebrow">Platform</div>
+    <h2>3열짜리 SaaS가 아닙니다.</h2>
+    <p>오케스트레이션, 관측성, 거버넌스를 하나의 컨트롤 플레인으로. 비대칭 구조처럼, 당신의 워크플로우도 정형화되지 않았으니까요.</p>
+  </div>
+  <div class="bento">
+    <div class="cell cell-hero">
+      <div class="demo-orch" id="orchNodes"></div>
+      <span class="tag">ORCHESTRATION</span>
+      <h3>수천 개 에이전트를 동시에 지휘</h3>
+      <p>의존성 그래프, 자동 재시도, 휴먼-인-더-루프 승인까지. 복잡한 멀티 에이전트 워크플로우를 시각적으로 통제합니다.</p>
+    </div>
+    <div class="cell cell-side">
+      <span class="tag">SECURITY</span>
+      <h3>SOC 2 · ISO 27001</h3>
+      <p>전 구간 암호화, PII 자동 레닥션, 감사 로그. 엔터프라이즈 보안 기본 탑재.</p>
+    </div>
+    <div class="cell cell-low">
+      <span class="tag">OBSERVABILITY</span>
+      <h3>실시간 추적</h3>
+      <p>모든 에이전트 호출을 추적·재생.</p>
+    </div>
+    <div class="cell cell-mid">
+      <span class="tag">RELIABILITY</span>
+      <h3>99.99% SLA</h3>
+      <p>멀티 리전 자동 페일오버.</p>
+    </div>
+    <div class="cell cell-wide">
+      <div><span class="tag">INTEGRATIONS</span><h3>300+ 커넥터</h3></div>
+      <p>Salesforce · Slack · Snowflake · Jira · ServiceNow · 그리고 직접 만드는 커스텀 커넥터까지.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 라이브 운영 대시보드 -->
+<section class="live-ops" id="ops">
+  <div class="lo-copy reveal">
+    <div class="eyebrow">Live Operations</div>
+    <h2>제품이 살아 숨 쉽니다.</h2>
+    <p>지금 이 순간에도 수천 개의 에이전트가 작업을 처리하고 있습니다. 2초마다 갱신되는 실시간 운영 현황을 직접 확인하세요.</p>
+    <div class="lo-stats">
+      <div class="lo-stat"><div class="v" id="lo-agents">1,247</div><div class="k">활성 에이전트</div></div>
+      <div class="lo-stat"><div class="v" id="lo-actions">18,432</div><div class="k">분당 액션</div></div>
+      <div class="lo-stat"><div class="v" id="lo-latency">340ms</div><div class="k">평균 지연</div></div>
+    </div>
+  </div>
+  <div class="dashboard reveal">
+    <div class="dash-top">
+      <span><span class="live-dot" style="display:inline-block;vertical-align:middle;margin-right:8px"></span>agent-ops · us-east-1</span>
+      <span class="mono" id="dash-clock">--:--:--</span>
+    </div>
+    <div class="dash-feed" id="dashFeed"></div>
+  </div>
+</section>
+
+<!-- 데모 예약 CTA -->
+<section class="demo" id="demo">
+  <div class="demo-bg"></div>
+  <div class="demo-inner">
+    <div class="eyebrow">Book a Demo</div>
+    <h2>30분이면 충분합니다.</h2>
+    <p>당신의 에이전트 운영을 어떻게 통제할 수 있는지, 라이브로 보여드립니다.</p>
+    <form class="demo-form" id="demoForm">
+      <div class="row">
+        <input type="text" placeholder="이름" required/>
+        <input type="text" placeholder="회사명" required/>
+      </div>
+      <input type="email" placeholder="회사 이메일" required/>
+      <button type="submit" class="btn btn-primary">데모 예약 요청 →</button>
+    </form>
+    <div class="demo-success" id="demoSuccess">
+      <h3>요청이 접수되었습니다 ✓</h3>
+      <p id="successMsg">담당자가 영업일 기준 24시간 내에 연락드리겠습니다.</p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="logo" style="font-size:16px"><span class="logo-mark" style="width:20px;height:20px"></span>AXON</div>
+  <div>© 2026 AXON Inc. · The Agent Operations Cloud</div>
+  <div class="f-note">Demo site · 가상의 제품입니다</div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/countup.js/2.8.0/countUp.umd.min.js"></script>
+<script>
+/* ════════════════════════════════════════
+   1. 헤드라인 단어별 stagger 애니메이션
+   (React/Lovable에서는 Framer Motion staggerChildren variants로 구현)
+   ════════════════════════════════════════ */
+(function staggerHeadline(){
+  const h1=document.getElementById('heroTitle');
+  const html=h1.innerHTML;
+  /* accent span 보존하며 단어 분할 */
+  const temp=document.createElement('div'); temp.innerHTML=html;
+  let idx=0;
+  function wrap(node){
+    const out=[];
+    node.childNodes.forEach(n=>{
+      if(n.nodeType===3){
+        n.textContent.split(/(\s+)/).forEach(w=>{
+          if(w.trim()===''){out.push(document.createTextNode(w));return;}
+          const s=document.createElement('span'); s.className='word'; s.textContent=w;
+          s.style.animationDelay=(0.15+idx*0.08)+'s'; idx++;
+          out.push(s);
+        });
+      } else if(n.nodeType===1){
+        const span=document.createElement('span');
+        span.className='word'+(n.classList.contains('accent')?' accent':'');
+        span.style.animationDelay=(0.15+idx*0.08)+'s'; idx++;
+        span.textContent=n.textContent;
+        out.push(span);
+      }
+    });
+    return out;
+  }
+  const wrapped=wrap(temp);
+  h1.innerHTML='';
+  wrapped.forEach(el=>h1.appendChild(el));
+})();
+
+/* ════════════════════════════════════════
+   2. 풀블리드 패럴랙스 (translateY를 스크롤에 바인딩)
+   ════════════════════════════════════════ */
+const heroBg=document.getElementById('heroBg');
+addEventListener('scroll',()=>{
+  const y=scrollY;
+  if(y<innerHeight*1.2) heroBg.style.transform=`translateY(${y*0.4}px) scale(${1.04+y*0.0001})`;
+},{passive:true});
+
+/* ════════════════════════════════════════
+   3. CountUp.js + IntersectionObserver
+   (실제로 볼 때만 메트릭 애니메이션)
+   ════════════════════════════════════════ */
+function animateMetric(el){
+  const end=parseFloat(el.dataset.count);
+  const dec=parseInt(el.dataset.dec||'0');
+  const suffix=el.dataset.suffix||'';
+  const sep=el.dataset.sep?',':'';
+  if(window.countUp&&window.countUp.CountUp){
+    const c=new countUp.CountUp(el,end,{duration:2.2,decimalPlaces:dec,suffix:suffix,separator:sep});
+    if(!c.error) c.start(); else fallback();
+  } else fallback();
+  function fallback(){
+    const dur=2200,t0=performance.now();
+    (function step(t){
+      const p=Math.min(1,(t-t0)/dur);
+      const e=1-Math.pow(1-p,3);
+      let v=(end*e).toFixed(dec);
+      if(sep) v=Number(v).toLocaleString();
+      el.textContent=v+suffix;
+      if(p<1) requestAnimationFrame(step);
+    })(t0);
+  }
+}
+const metricIO=new IntersectionObserver((entries)=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){ animateMetric(e.target); metricIO.unobserve(e.target); }
+  });
+},{threshold:0.5});
+document.querySelectorAll('.metric .num').forEach(m=>metricIO.observe(m));
+
+/* ════════════════════════════════════════
+   4. 라이브 에이전트 티커 (setInterval 2초 가짜 실시간)
+   ════════════════════════════════════════ */
+const AGENT_ACTS=[
+  {m:"support ticket #8821 resolved · 1.2s",s:"ok",t:"resolved"},
+  {m:"workflow 'Invoice Recon' completed · Northwind",s:"ok",t:"done"},
+  {m:"escalated to human review · priority HIGH",s:"warn",t:"escalate"},
+  {m:"pipeline 'Lead Enrichment' · 340 records",s:"info",t:"running"},
+  {m:"API call → Salesforce · 200 OK · 88ms",s:"ok",t:"ok"},
+  {m:"guardrail triggered · PII redacted",s:"warn",t:"guard"},
+  {m:"model route gpt-class → fast-tier · cost -42%",s:"info",t:"route"},
+  {m:"draft email generated · awaiting approval",s:"info",t:"draft"},
+  {m:"agent retry succeeded · attempt 2/3",s:"ok",t:"retry"},
+  {m:"Snowflake sync · 12,400 rows · 2.1s",s:"info",t:"sync"},
+  {m:"anomaly detected · latency spike contained",s:"warn",t:"alert"},
+  {m:"onboarding flow completed · Meridian Inc",s:"ok",t:"done"},
+];
+function aid(){return 'ag-'+(1000+Math.floor(Math.random()*8999));}
+function nowT(){const d=new Date();return d.toTimeString().slice(0,8);}
+
+const tickerFeed=document.getElementById('tickerFeed');
+function pushTicker(){
+  const a=AGENT_ACTS[Math.floor(Math.random()*AGENT_ACTS.length)];
+  const row=document.createElement('div');
+  row.className='tick-row '+(a.s==='warn'?'warn':a.s==='info'?'info':'');
+  row.innerHTML=`<span class="t-time">${nowT().slice(0,5)}</span><span class="t-dot"></span><span class="t-msg">${aid()} · ${a.m}</span>`;
+  tickerFeed.prepend(row);
+  while(tickerFeed.children.length>5) tickerFeed.lastChild.remove();
+}
+for(let i=0;i<5;i++) pushTicker();
+
+const dashFeed=document.getElementById('dashFeed');
+function pushDash(){
+  const a=AGENT_ACTS[Math.floor(Math.random()*AGENT_ACTS.length)];
+  const row=document.createElement('div');
+  row.className='agent-row';
+  row.innerHTML=`<span class="a-id">${aid()}</span><span class="a-msg">${a.m}</span><span class="a-st ${a.s==='ok'?'ok':''}">${a.t}</span>`;
+  dashFeed.prepend(row);
+  while(dashFeed.children.length>11) dashFeed.lastChild.remove();
+}
+for(let i=0;i<11;i++) pushDash();
+
+/* 가짜 실시간 카운터 */
+let agents=1247, actions=18432, latency=340;
+function jitter(v,amt){return v+Math.round((Math.random()-0.5)*amt);}
+function tickData(){
+  agents=Math.max(900,jitter(agents,40));
+  actions=Math.max(12000,jitter(actions,900));
+  latency=Math.max(180,Math.min(520,jitter(latency,30)));
+  const fmt=n=>n.toLocaleString();
+  document.getElementById('badge-count').textContent=fmt(agents);
+  document.getElementById('ticker-rate').textContent=fmt(actions)+' actions/min';
+  const la=document.getElementById('lo-agents'); if(la) la.textContent=fmt(agents);
+  const lac=document.getElementById('lo-actions'); if(lac) lac.textContent=fmt(actions);
+  const ll=document.getElementById('lo-latency'); if(ll) ll.textContent=latency+'ms';
+  pushTicker(); pushDash();
+}
+/* 2초마다 갱신 → 제품이 살아 있는 느낌 */
+setInterval(tickData,2000);
+
+/* 대시보드 시계 (1초) */
+setInterval(()=>{const c=document.getElementById('dash-clock');if(c)c.textContent=nowT();},1000);
+
+/* ════════════════════════════════════════
+   5. 오케스트레이션 노드 데모 (히어로 셀)
+   ════════════════════════════════════════ */
+(function orch(){
+  const wrap=document.getElementById('orchNodes');
+  for(let i=0;i<14;i++){
+    const n=document.createElement('div'); n.className='node';
+    n.textContent=aid().slice(3);
+    n.style.animationDelay=(i*0.18)+'s';
+    wrap.appendChild(n);
+  }
+})();
+
+/* ════════════════════════════════════════
+   6. 스크롤 리빌
+   ════════════════════════════════════════ */
+const revIO=new IntersectionObserver((entries)=>{
+  entries.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('in'); revIO.unobserve(e.target);} });
+},{threshold:0.18});
+document.querySelectorAll('.reveal,.cell').forEach((el,i)=>{
+  if(el.classList.contains('cell')) el.style.transitionDelay=(i*0.06)+'s';
+  revIO.observe(el);
+});
+
+/* ════════════════════════════════════════
+   7. 데모 예약 폼 (클라이언트 성공 상태 — 외부 전송 없음)
+   ════════════════════════════════════════ */
+document.getElementById('demoForm').addEventListener('submit',(e)=>{
+  e.preventDefault();
+  const name=e.target.querySelector('input[type=text]').value||'고객';
+  e.target.style.display='none';
+  const ok=document.getElementById('demoSuccess');
+  ok.style.display='block';
+  document.getElementById('successMsg').textContent=
+    name+'님, 데모 요청이 접수되었습니다. 담당자가 영업일 기준 24시간 내 연락드립니다.';
+});
+</script>
+</body>
+</html>
